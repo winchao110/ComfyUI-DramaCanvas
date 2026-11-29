@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+
+# 运行时生成 / 本地状态，不进仓库
+apis.json
+config.json
+skill_settings.json
+
+# 备份
+*.bak-*
+*.bak

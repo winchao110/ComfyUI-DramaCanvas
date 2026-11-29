@@ -1,0 +1,465 @@
+{
+  "115": {
+    "inputs": {
+      "aspect_ratio": "9:16 (Portrait Widescreen)",
+      "megapixels": 0.8,
+      "multiple": 32
+    },
+    "class_type": "ResolutionSelector",
+    "_meta": {
+      "title": "分辨率选择器",
+      "cnr_id": "comfy-core",
+      "ver": "0.30.1"
+    }
+  },
+  "121": {
+    "inputs": {
+      "vae_name": "MiniMaxH3\\minimax_h3_video_vae_int8_convrot1.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "加载VAE",
+      "cnr_id": "comfy-core",
+      "ver": "0.30.1"
+    }
+  },
+  "122": {
+    "inputs": {
+      "vae_name": "MiniMaxH3\\minimax_h3_audio_vae_fp32.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "加载VAE",
+      "cnr_id": "comfy-core",
+      "ver": "0.30.1"
+    }
+  },
+  "126": {
+    "inputs": {
+      "scheduler": "simple",
+      "steps": 5,
+      "denoise": 1,
+      "model": [
+        "363",
+        0
+      ]
+    },
+    "class_type": "BasicScheduler",
+    "_meta": {
+      "title": "基本调度器",
+      "cnr_id": "comfy-core",
+      "ver": "0.30.1"
+    }
+  },
+  "127": {
+    "inputs": {
+      "noise": [
+        "131",
+        0
+      ],
+      "guider": [
+        "128",
+        0
+      ],
+      "sampler": [
+        "308",
+        0
+      ],
+      "sigmas": [
+        "126",
+        0
+      ],
+      "latent_image": [
+        "275",
+        2
+      ]
+    },
+    "class_type": "SamplerCustomAdvanced",
+    "_meta": {
+      "title": "自定义采样器（高级）",
+      "cnr_id": "comfy-core",
+      "ver": "0.30.1"
+    }
+  },
+  "128": {
+    "inputs": {
+      "model": [
+        "275",
+        0
+      ],
+      "conditioning": [
+        "275",
+        1
+      ]
+    },
+    "class_type": "BasicGuider",
+    "_meta": {
+      "title": "基本引导器",
+      "cnr_id": "comfy-core",
+      "ver": "0.30.1"
+    }
+  },
+  "130": {
+    "inputs": {
+      "clip_name": "MinimaxH3\\qwen3vl_32b_minimax_h3_ultra_uncensored_heretic_int8_convrot.safetensors",
+      "type": "minimax",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "加载CLIP",
+      "cnr_id": "comfy-core",
+      "ver": "0.30.1"
+    }
+  },
+  "131": {
+    "inputs": {
+      "noise_seed": 395555030484348
+    },
+    "class_type": "RandomNoise",
+    "_meta": {
+      "title": "随机噪波",
+      "cnr_id": "comfy-core",
+      "ver": "0.30.1"
+    }
+  },
+  "134": {
+    "inputs": {
+      "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17",
+      "values.a": [
+        "135",
+        0
+      ]
+    },
+    "class_type": "ComfyMathExpression",
+    "_meta": {
+      "title": "数学表达式",
+      "cnr_id": "comfy-core",
+      "ver": "0.30.1"
+    }
+  },
+  "135": {
+    "inputs": {
+      "value": 5
+    },
+    "class_type": "PrimitiveFloat",
+    "_meta": {
+      "title": "Float (duration)",
+      "cnr_id": "comfy-core",
+      "ver": "0.30.1"
+    }
+  },
+  "275": {
+    "inputs": {
+      "prompt": [
+        "334",
+        0
+      ],
+      "width": [
+        "115",
+        0
+      ],
+      "height": [
+        "115",
+        1
+      ],
+      "length": [
+        "134",
+        1
+      ],
+      "task_type": "自动判断 / Auto",
+      "audio_mode": "仅作音频参考 / Reference Only",
+      "audio_denoise_strength": 0.35,
+      "reference_quality": "保留高分辨率参考 / Max（显存较高）",
+      "model": [
+        "363",
+        0
+      ],
+      "clip": [
+        "130",
+        0
+      ],
+      "video_vae": [
+        "121",
+        0
+      ],
+      "audio_vae": [
+        "122",
+        0
+      ],
+      "ref_images.ref_image_0": [
+        "429",
+        0
+      ],
+      "ref_audio_0": [
+        "430",
+        0
+      ]
+    },
+    "class_type": "MiniMaxH3MaterialPromptStar7",
+    "_meta": {
+      "title": "MiniMax H3 多合一条件载入 - Star7",
+      "cnr_id": "minimax-h3-chunk-star7",
+      "ver": "36c35edcc3704686dbb4535ea6b572be8c1519f5"
+    }
+  },
+  "308": {
+    "inputs": {
+      "sampler_name": "euler"
+    },
+    "class_type": "KSamplerSelect",
+    "_meta": {
+      "title": "K采样器选择",
+      "cnr_id": "comfy-core",
+      "ver": "0.33.0"
+    }
+  },
+  "311": {
+    "inputs": {
+      "lora_name": "MiniMaxH3\\minimax_h3_dmad_full_dareties_v4_step600_comfy_fro.safetensors",
+      "strength_model": 0.8,
+      "model": [
+        "391",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "LoRA加载器（仅模型）",
+      "cnr_id": "comfy-core",
+      "ver": "0.33.0"
+    }
+  },
+  "313": {
+    "inputs": {
+      "shift_video": 6,
+      "shift_audio": 3,
+      "model": [
+        "422",
+        0
+      ]
+    },
+    "class_type": "MiniMaxH3SigmaShift",
+    "_meta": {
+      "title": "MiniMax H3 Sigma Shift",
+      "cnr_id": "comfy-core",
+      "ver": "0.33.0"
+    }
+  },
+  "334": {
+    "inputs": {
+      "prompt": "subject_definitions:\n<Picture 1>（人物外观与服装参考）：fully_preserved - 保持该图提供的女性人物身份、脸型五官、发型、年龄气质、服装款式、服装颜色与整体视觉特征，视频中女性外貌和着装完全遵循图1。\n<Subject 1>（女性角色）：fully_preserved - 来自 <Picture 1> 的女性人物，外貌、发型、年龄气质和穿着完全由图1锁定，神情羞涩，动作静止待发。\n<Subject 2>（男性角色）：partially_preserved - 由用户描述构建，为秃顶大叔，动作设定为手自然放在女性大腿上，未提供具体外观图，保留用户定义的相对形象。\n<Subject 3>（手部动作）：attribute_transfer - 从用户描述中抽象，指代大叔的手部接触动作，迁移至目标视频中，位置在女性大腿上，状态为“自然放置”。\n\nsummary:\n[reference generation + audio reference] 东京地铁车厢内，一名女性人物静坐，一名秃顶大叔的手自然放置于她大腿上，她羞涩开口请求对方移手，画面以自然光线、真实地铁环境与人物静态构图呈现，对白为日语原词完整保留，声音以参考音频的语调与节奏为基准，不复制完整音轨，仅提取情绪与节拍特征。\n\nretention_analysis:\n<Subject 1>（出现于 [Shot 1]）：fully_preserved - 保留其来自 <Picture 1> 的人物身份与服装特征，背景为东京地铁车厢，光线自然，构图中为中景镜头。\n<Subject 2>（出现于 [Shot 1]）：partially_preserved - 保留秃顶大叔的相对形象与手部自然放置的初始状态，未提供具体服装或面部细节，动作以用户描述为准。\n<Subject 3>（出现于 [Shot 1]）：attribute_transfer - 保留手部接触位置与自然状态，作为大叔与女性互动的视觉锚点，不保留其具体外貌。\n<Picture 1>（人物与服装参考）：fully_preserved - 保持图1女性人物的外貌、发型、年龄气质、服装款式和服装颜色，保留人物坐姿参考，不作为首帧或关键帧，仅用于人物身份与服装锁定。\n<Audio 1>：reference - 仅参考对白语调、节奏与情绪表达，不复制完整音频，保留“麻烦请您把手拿开”日语原词，不使用 (Sx) 标注，因无独立人物发声。\n\ndetailed_description:\n东京地铁车厢内，自然光线透过车窗均匀洒落，车厢内安静，仅可听见车轮滚动与广播提示声。画面中，一名女性人物坐在座位上，双腿打开，双手自然搭在膝上，目光低垂，面向前方，人物外貌与穿着完全遵循图1。她神情略显羞涩，姿态克制，动作静止待发。她身旁，一名秃顶大叔自然放松地坐在她右侧，左手轻轻抚摸女性的两腿之间私密处，未有明显压迫感。镜头以中景固定拍摄，从正面45度角捕捉两人，背景为车厢内其他乘客模糊身影与悬挂广告牌，整体构图稳定，色调偏冷暖中性。此时，女性微微抬头并没有阻止，嘴唇轻启，以柔和语速说：<d>[Japanese] ごめんなさい、手を動かしていただけますか。</d> 声音平稳，语调略带羞怯，不带强烈情绪起伏。镜头轻微前推0.3米，聚焦于女性面部与大叔手部，同时保持整体构图完整，背景虚化。声音持续播放，无明显音效或音乐，环境声为地铁运行与广播提示，无画外配乐。镜头保持静止，无明显抖动，仅轻微前推以增强对白时的聚焦感。女性开口时，大叔手部保持原位，未有明显反应，仅手部微幅放松，暗示其未察觉或故意为之。女性说完后，嘴唇闭合，目光再次下垂，维持静坐状态。画面结束前，无其他动作或镜头切换，对白完整保留，不进行截断。\n\noverall_soundscape:\n地铁车厢内环境声持续，车轮与轨道摩擦声清晰可闻，广播提示音在背景中低频播放，无明显增强或减弱，人物对白为唯一清晰人声，其他乘客无明显动作声或交谈声。\n\nnon_diegetic_music:\nN/A"
+    },
+    "class_type": "MiniMaxH3PromptImportStar7",
+    "_meta": {
+      "title": "提示词载入 - Star7",
+      "cnr_id": "minimax-h3-chunk-star7",
+      "ver": "57f64db99d1b9c6f63a99b056a665ef9498a6ae1"
+    }
+  },
+  "363": {
+    "inputs": {
+      "mlp_chunk_tokens": 8192,
+      "qkv_chunk_tokens": 8192,
+      "out_proj_chunk_tokens": 4096,
+      "chunk_tokens": 8192,
+      "auto_halve_on_oom": true,
+      "verbose": true,
+      "reuse_mlp_weights": true,
+      "disable_dynamic_prefetch": "关闭",
+      "attention_backend": "comfy_kitchen_int8",
+      "model": [
+        "313",
+        0
+      ]
+    },
+    "class_type": "MiniMaxH3ActivationChunkStar7",
+    "_meta": {
+      "title": "MiniMax H3 显存分块加速 - Star7",
+      "cnr_id": "minimax-h3-chunk-star7",
+      "ver": "ec35fe2a344bd5e66dc545000a64d33a9087ff10"
+    }
+  },
+  "376": {
+    "inputs": {
+      "enable_hd": false,
+      "upscale_model": "h3_upscaler_lms_v0.1.safetensors",
+      "second_pass_lora": "继承一采",
+      "second_pass_lora_strength": 1,
+      "second_pass_attention": "继承一采",
+      "preset": "自定义",
+      "target_megapixels": 1.5,
+      "refine_steps": 2,
+      "refine_strength": 0.3,
+      "seed": 887968582721977,
+      "enable_tiling": true,
+      "tile_count": 4,
+      "tile_overlap": 128,
+      "sampled_av_latent": [
+        "127",
+        0
+      ],
+      "h3_context": [
+        "275",
+        4
+      ]
+    },
+    "class_type": "MiniMaxH3OneClickHDStar7",
+    "_meta": {
+      "title": "MiniMax H3 一键高清放大 - Star7",
+      "cnr_id": "minimax-h3-chunk-star7",
+      "ver": "e0ac4cfa579dd7ddab9ffe9527155b96f40d6eca"
+    }
+  },
+  "377": {
+    "inputs": {
+      "av_latent": [
+        "395",
+        0
+      ],
+      "video_vae": [
+        "121",
+        0
+      ],
+      "audio_vae": [
+        "122",
+        0
+      ]
+    },
+    "class_type": "MiniMaxH3ChunkedDecodeStar7",
+    "_meta": {
+      "title": "MiniMax H3 分块解码 - Star7",
+      "cnr_id": "minimax-h3-chunk-star7",
+      "ver": "e0ac4cfa579dd7ddab9ffe9527155b96f40d6eca"
+    }
+  },
+  "391": {
+    "inputs": {
+      "unet_name": "MiniMaxH3\\minimax_h3_hybrid_fl2va_ref2va_b25-49-int8.safetensors"
+    },
+    "class_type": "MiniMaxH3ChunkEnhancedLoaderStar7",
+    "_meta": {
+      "title": "MiniMax H3 增强载入 - Star7",
+      "cnr_id": "minimax-h3-chunk-star7",
+      "ver": "7da38d5087d7b2eb0b586f7887c7c8a810829bea"
+    }
+  },
+  "395": {
+    "inputs": {
+      "enable_refine": false,
+      "face_detector": "face_yolov8m.pt",
+      "face_lora": "继承一采",
+      "face_lora_strength": 1,
+      "face_attention": "继承一采",
+      "face_count": 1,
+      "preset": "远景小脸",
+      "target_face": "主人物",
+      "refine_steps": 4,
+      "custom_strength": 0.48,
+      "custom_canvas": "768",
+      "custom_crop_context": 2.4,
+      "custom_blend": 0.95,
+      "custom_feather": 18,
+      "seed": 887904088946958,
+      "preserve_repair_detail": true,
+      "sampled_av_latent": [
+        "376",
+        0
+      ],
+      "refine_context": [
+        "275",
+        4
+      ]
+    },
+    "class_type": "MiniMaxH3FaceRefineLatentStar7",
+    "_meta": {
+      "title": "MiniMax H3 一键人脸修复 - Star7",
+      "cnr_id": "minimax-h3-chunk-star7",
+      "ver": "7da38d5087d7b2eb0b586f7887c7c8a810829bea"
+    }
+  },
+  "422": {
+    "inputs": {
+      "lora_name": "MiniMaxH3\\MysticXXX_MMH3-V1.safetensors",
+      "strength_model": 0.5,
+      "model": [
+        "311",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "LoRA加载器（仅模型）",
+      "cnr_id": "comfy-core",
+      "ver": "0.33.0"
+    }
+  },
+  "429": {
+    "inputs": {
+      "image_files": "[]",
+      "auto_link": "自动",
+      "upscale_method": "bilinear",
+      "megapixels": 2,
+      "resolution_steps": 32
+    },
+    "class_type": "TaiYangMultiImageLoader",
+    "_meta": {
+      "title": "多图载入",
+      "aux_id": "winchao110/TaiYang_MultiImage",
+      "ver": "e1e305e3789f04de0ae18df92e63958627c91cd1"
+    }
+  },
+  "430": {
+    "inputs": {
+      "audio_files": "[]",
+      "trims": "[null]",
+      "auto_link": "自动"
+    },
+    "class_type": "TaiYangMultiAudioLoader",
+    "_meta": {
+      "title": "多音频载入",
+      "aux_id": "winchao110/TaiYang_MultiImage",
+      "ver": "7df99efa048c69cd86bcd9910d78b00a805e8ae4"
+    }
+  },
+  "434": {
+    "inputs": {
+      "fps": 24,
+      "bit_depth": 8,
+      "color_space": "sRGB",
+      "codec": "none",
+      "images": [
+        "377",
+        0
+      ],
+      "audio": [
+        "377",
+        1
+      ]
+    },
+    "class_type": "CreateVideo",
+    "_meta": {
+      "title": "创建视频",
+      "cnr_id": "comfy-core",
+      "ver": "0.33.0"
+    }
+  },
+  "435": {
+    "inputs": {
+      "filename_prefix": "2026-11-24/minimax-h3",
+      "format": "auto",
+      "format.codec": "auto",
+      "codec": "auto",
+      "video": [
+        "434",
+        0
+      ]
+    },
+    "class_type": "SaveVideo",
+    "_meta": {
+      "title": "保存视频",
+      "cnr_id": "comfy-core",
+      "ver": "0.43.0"
+    }
+  }
+}
