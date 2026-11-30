@@ -1699,9 +1699,17 @@ def build_workflow(node, api, upstream):
 SAVE_PREFIX_CLASSES = ("SaveImage", "SaveVideo", "SaveAudio",
                        "SaveAnimatedWEBP", "SaveAnimatedPNG")
 
+# 工作流里常见的「按日期分目录」前缀：2026-11-24/ 、2026.11.24/ 、20261124/
+DATE_DIR_SEG = re.compile(r"^\d{4}[-_.]?\d{2}[-_.]?\d{2}/")
+
 
 def _redirect_outputs(wf, cid):
-    """把工作流的保存节点指到 <output>/<画布名>/，让图和视频跟画布存一起。"""
+    """把工作流的保存节点指到 <output>/<画布名>/，让图和视频跟画布存一起。
+
+    工作流自带的「按日期分目录」前缀（2026-11-24/minimax-h3）要剥掉：留着就变成
+    <output>/<画布名>/2026-11-24/，产物先落子目录、再被 _finish_job 复制一份到画布
+    根目录 —— 每次出片写两份占双倍空间，用户清掉那个子目录时「原件」就没了。
+    """
     name = safe_name(cid or FRUN.get("canvas") or "画布", "画布")
     for nd in (wf or {}).values():
         if not isinstance(nd, dict) or str(nd.get("class_type")) not in SAVE_PREFIX_CLASSES:
@@ -1710,7 +1718,15 @@ def _redirect_outputs(wf, cid):
         if not isinstance(ins, dict):
             continue
         cur = str(ins.get("filename_prefix") or "drama").strip().replace("\\", "/").lstrip("/")
-        if not cur or cur.startswith(name + "/"):
+        while True:
+            m = DATE_DIR_SEG.match(cur)
+            if not m:
+                break
+            cur = cur[m.end():]
+        if not cur:
+            ins["filename_prefix"] = name
+            continue
+        if cur.startswith(name + "/"):
             continue
         ins["filename_prefix"] = name + "/" + cur
 
@@ -2150,16 +2166,38 @@ def _finish_job(job, pid, meta, t0):
             for f in files:
                 src = _abs_of(f)
                 if not os.path.isfile(src):
+                    # 以前这里静默 continue，res 会写成一个不存在的路径，卡片挂着空结果，
+                    # 用户只看到「跑完了什么都没变」。现在留痕 + 下面直接报错。
+                    f["missing"] = True
+                    _flog("  [!] 产物没找到：%s" % src)
                     continue
-                if os.path.dirname(os.path.abspath(src)) == os.path.abspath(d):
+                pd = os.path.abspath(d)
+                sd = os.path.dirname(os.path.abspath(src))
+                if sd == pd:
                     continue
-                shutil.copy2(src, os.path.join(d, os.path.basename(src)))
+                dst = os.path.join(pd, os.path.basename(src))
+                if sd.startswith(pd + os.sep) and not os.path.isfile(dst):
+                    # 落进了画布目录的子目录（工作流自带 drama/asset、日期目录这类）：
+                    # 搬上来而不是复制 —— 复制会让每次出片留两份，用户清掉子目录时
+                    # 还会把「原件」删了，卡片结果跟着废掉。
+                    shutil.move(src, dst)
+                    try:
+                        os.rmdir(sd)          # 空子目录顺手收掉，非空就留着
+                    except OSError:
+                        pass
+                else:
+                    shutil.copy2(src, dst)
                 f["subfolder"] = safe_name(cid, "画布")
                 f["type"] = "output"
         except Exception as e:
             _flog("  [!] 产物归档失败：%s" % e)
     texts = _scan_collect(outs, str(meta.get("auto_collect") or ""))
     text = "\n".join(texts) if texts else ""
+    lost = [x for x in files if x.get("missing")]
+    files = [x for x in files if not x.get("missing")]
+    if lost and not files and not text:
+        raise RuntimeError("产物没找到：ComfyUI 说存在 %s，但磁盘上没有（被清理 / 杀软拦了？）"
+                           % _abs_of(lost[-1]))
     if not files and not text:
         why = _exec_error(h)
         if why:
