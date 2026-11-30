@@ -4119,6 +4119,31 @@ function upstreamRefList(id){
   return { imgs, auds, pendI, pendA };
 }
 
+/* 上游提示词：跟后端 _collect_inputs 一个口径 —— 提示词卡自己接了上游就以上游为准
+   （画布上连线即覆盖卡片文字），多张提示词卡按连线顺序用换行拼起来，输出卡只做中转。
+   参数面板里那段「提示词」显示的是工作流快照，跟上游对不上就成了假信息，用它兜。 */
+function upstreamPrompt(id, depth){
+  if ((depth || 0) > 4) return { text: "", from: [] };
+  const parts = [], from = [];
+  for (const l of (F.links || [])){
+    if (l.to !== id) continue;
+    const s = findNode(l.from);
+    if (!s) continue;
+    if (s.type === "prompt"){
+      const up = upstreamPrompt(s.id, (depth || 0) + 1);
+      const v = up.text || String((s.params || {}).text || "");
+      if (v.trim()){
+        parts.push(v);
+        from.push(s.title || (s.params || {}).name || "提示词卡");
+      }
+    } else if (s.type === "out"){
+      const up = upstreamPrompt(s.id, (depth || 0) + 1);
+      if (up.text.trim()){ parts.push(up.text); from.push.apply(from, up.from); }
+    }
+  }
+  return { text: parts.join("\n"), from };
+}
+
 async function openNodeParams(id, keep){
   const n = findNode(id);
   if (!n) return;
@@ -4217,9 +4242,21 @@ async function openNodeParams(id, keep){
     ["image", "images", "audio", "audios"].indexOf(e.type) < 0 &&
     !/:(image_files|audio_files|trims)$/.test(String(e.key || "")));
   if (!ex.length) h += `<div class="kv">这套工作流没有可调参数。</div>`;
+  /* 提示词是「连线喂」的：这张卡跑了什么，看的必须是上游提示词卡当前的文字。
+     以前这儿显示工作流里的旧快照，上游改了它也不动，看着像改了没生效（2026-11-30）。 */
+  const bindP = (a.bind && a.bind.prompt) || "";
+  const upP = bindP ? upstreamPrompt(n.id) : { text: "", from: [] };
   for (const e of ex){
     const v = (e.key in n.params) ? n.params[e.key] : e.value;
     const id = "ep_" + e.key.replace(/[^\w]/g, "_");
+    if (upP.text && e.key === bindP){
+      const src = upP.from.join(" / ") || "提示词卡";
+      const tall = upP.text.length > 900 ? 220 : (upP.text.length > 400 ? 160 : 110);
+      h += `<div class="fld" style="align-items:start"><label>${esc(e.label)}</label>
+        <textarea class="wf" id="${id}" readonly style="height:${tall}px" title="出片用的就是这段：来自上游「${esc(src)}」">${esc(upP.text)}</textarea></div>`;
+      h += `<div class="tagline" style="margin:-6px 0 12px;padding-left:164px;font-size:11px;color:#c9d94e">来自上游「${esc(src)}」· ${upP.text.length} 字 · 出片用的就是这段，改文字请改那张提示词卡</div>`;
+      continue;
+    }
     if (e.type === "bool"){
       h += `<div class="fld"><label>${esc(e.label)}</label>
         <input type="checkbox" id="${id}" ${v ? "checked" : ""}></div>`;
@@ -4366,6 +4403,9 @@ function readParamsFromPanel(){
       const id = "ep_" + e.key.replace(/[^\w]/g, "_");
       const el = document.getElementById(id);
       if (!el) continue;
+      /* 只读框（上游提示词 / 勾了随机数的种子）里显示的不是「用户设的值」，
+         回写只会存一份跟实际出片对不上的快照 */
+      if (el.readOnly) continue;
       const def = e.value;
       let v;
       if (e.type === "bool") v = !!el.checked;
@@ -4378,6 +4418,12 @@ function readParamsFromPanel(){
       if (same) delete n.params[e.key];
       else n.params[e.key] = v;
     }
+  }
+
+  /* 提示词由上游喂：params 里那份旧快照只会跟上游对不上（还白占存档），清掉。
+     没接上游提示词卡时才留 —— 那种情况下面板里手填的字是真会用的。 */
+  if (a && a.bind && a.bind.prompt && upstreamPrompt(n.id).text){
+    delete n.params[a.bind.prompt];
   }
 
   /* 暴露哪几项只在「工作流设置」里定：这张卡早先单独勾过的候选参数，面板上已经没有
