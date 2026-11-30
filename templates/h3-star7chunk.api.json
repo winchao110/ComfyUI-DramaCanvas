@@ -399,7 +399,7 @@
       "image_files": "[]",
       "auto_link": "自动",
       "upscale_method": "bilinear",
-      "megapixels": 2,
+      "megapixels": 0,
       "resolution_steps": 32
     },
     "class_type": "TaiYangMultiImageLoader",
