@@ -4228,8 +4228,13 @@ async function openNodeParams(id, keep){
         ${e.options.map(o => `<option ${String(o) === String(v) ? "selected" : ""}>${esc(o)}</option>`).join("")}
         </select></div>`;
     } else if (e.type === "int" || e.type === "float"){
-      h += `<div class="fld"><label>${esc(e.label)}</label>
-        <input type="number" step="${e.type === "int" ? 1 : 0.01}" id="${id}" value="${esc(v)}"></div>`;
+      /* 勾了「随机数」的参数（种子）：每次运行后端现抽一个新值，这里填的数只是
+         占位，写死反而会误导，所以做成只读并标出来（2026-11-30）。 */
+      const rnd = !!e.random;
+      h += `<div class="fld"><label>${esc(e.label)}${rnd
+        ? ' <span style="font-size:10px;line-height:15px;color:#e8b657;border:1px solid rgba(232,182,87,.5);border-radius:6px;padding:0 5px">随机</span>' : ''}</label>
+        <input type="number" step="${e.type === "int" ? 1 : 0.01}" id="${id}" value="${esc(v)}"${rnd
+        ? ' readonly title="这套工作流把这个参数勾成了「随机数」：每次运行现抽一个新种子，这儿显示的数不参与出片"' : ''}></div>`;
     } else if (e.type === "text" && String(v || "").length > 80){
       const tall = String(v || "").length > 600 ? 168 : 92;
       h += `<div class="fld" style="align-items:start"><label>${esc(e.label)}</label>
@@ -4238,7 +4243,8 @@ async function openNodeParams(id, keep){
       h += `<div class="fld"><label>${esc(e.label)}</label>
         <input type="text" id="${id}" value="${esc(v)}"></div>`;
     }
-    h += `<div class="tagline" style="margin:-6px 0 12px;padding-left:164px;font-size:11px;color:#6a6a62">${esc(e.key)}</div>`;
+    h += `<div class="tagline" style="margin:-6px 0 12px;padding-left:164px;font-size:11px;color:#6a6a62">${esc(e.key)}${
+      e.random ? " · 每次运行现抽，实际用的种子在运行日志里；想固定就去「设置」里取消勾选「随机数」" : ""}</div>`;
   }
   h += `<div class="tagline">改这里只影响这张节点；工作流本身的默认值在「设置」里改。</div>`;
 

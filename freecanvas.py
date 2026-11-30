@@ -18,6 +18,7 @@ ComfyUI，这一组全部出结果之后，再把视频组整组排进去；组�
 import io
 import json
 import os
+import random
 import re
 import shutil
 import struct
@@ -312,6 +313,7 @@ def _expose_live(a):
 
     apis.json 里的 value 是生成时的快照，工作流改过之后就会和真实值对不上；
     面板若照旧显示快照，用户会以为参数是 A，实际跑的是 B。
+    例外是勾了「随机数」(random) 的项：真正用的值每次提交现抽，这里的数只是占位。
     """
     wf = a.get("workflow") or {}
     out = []
@@ -1332,7 +1334,7 @@ FRUN = {
     "value": 0, "max": 0, "nodeT0": 0.0,
     "queue": [], "batch": [], "groups": [],
     "logs": [], "rc": None, "results": {}, "res_cid": {}, "pid": "",
-    "stop": False,
+    "stop": False, "seeds": [],
 }
 FQ = []
 FQLOCK = threading.Lock()
@@ -1608,6 +1610,70 @@ def _apply_loras(wf, lora, items):
     return True
 
 
+SEED_INPUTS = ("seed", "noise_seed", "seed_int", "noise_seed_int",
+               "rand_seed", "random_seed")
+MAX_SEED = 0xFFFFFFFFFFFFFFFF
+
+
+def _rand_span(e):
+    """「随机数」参数的取值区间。
+
+    种子类一律 0 .. 2^64-1（ComfyUI 种子控件的上限）；前端存的 max 被 JS 双精度
+    吃掉几位会写成 18446744073709552000，这里夹回真上限。
+    普通数字用 expose 里记的 min/max，没记就 0..2^32-1。
+    """
+    try:
+        lo = int(e.get("min")) if e.get("min") is not None else None
+        hi = int(e.get("max")) if e.get("max") is not None else None
+    except Exception:
+        lo = hi = None
+    if str(e.get("input") or "") in SEED_INPUTS:
+        lo = 0 if lo is None or lo < 0 else lo
+        hi = MAX_SEED if hi is None else min(hi, MAX_SEED)
+    else:
+        lo = 0 if lo is None else lo
+        hi = 0xFFFFFFFF if hi is None or hi <= lo else hi
+    if hi <= lo:
+        lo, hi = 0, MAX_SEED
+    return lo, hi
+
+
+def _draw_random(e):
+    lo, hi = _rand_span(e)
+    if str(e.get("type")) == "float":
+        try:
+            step = abs(float(e.get("step")))
+        except Exception:
+            step = 0.0
+        v = random.uniform(lo, hi)
+        if step > 0:
+            v = round(v / step) * step
+        return min(max(round(v, 6), float(lo)), float(hi))
+    return random.randint(lo, hi)
+
+
+def _apply_random(wf, api):
+    """勾了「随机数」的参数，每次提交现抽一个新值（种子类最常见）。
+
+    这个勾以前只落在 expose 里，全插件没有一处读它 —— 种子永远用工作流里那个
+    固定数，勾了等于没勾（2026-11-30 用户反馈：勾了随机数，两条片子还是同一个种）。
+    现在统一在提交前抽，抽到的值挂在 FRUN["seeds"] 上，由 runstate 拼到日志尾部，
+    长跑也不会被中间几百行日志挤掉；想要同一版就照抄回去当固定种子。
+    """
+    lines = []
+    for e in list(api.get("expose") or []) + list(api.get("cand") or []):
+        if not e.get("random") or str(e.get("type")) not in ("int", "float"):
+            continue
+        v = _draw_random(e)
+        if _set_param(wf, e.get("key"), v):
+            lines.append("  [随机] %s %s = %s" % (e.get("label") or "", e.get("key"), v))
+    if lines:
+        # 批量出片时一整批都记着（key 里带节点号，能分清是哪张卡），最多留 8 行
+        FRUN["seeds"] = (list(FRUN.get("seeds") or []) + lines)[-8:]
+        for line in lines:
+            _flog(line)
+
+
 def build_workflow(node, api, upstream):
     """节点 + API 定义 + 上游产物 → 一份能直接提交的完整工作流。"""
     wf = json.loads(json.dumps(api.get("workflow") or {}))
@@ -1645,6 +1711,9 @@ def build_workflow(node, api, upstream):
     lo = api.get("lora") or {}
     if lo.get("src") and isinstance(params.get("_loras"), list):
         _apply_loras(wf, lo, params["_loras"])
+
+    # 1c) 勾了「随机数」的参数：每次提交现抽一个新值，盖掉上面那个固定数
+    _apply_random(wf, api)
 
     # 2) 上游连线覆盖（提示词 / 图 / 音）；节点自己选的参考图也一起算
     bind = api.get("bind") or {}
@@ -2311,7 +2380,7 @@ def start(canvas_id, targets, nodes, links, from_here=False, focus=None):
     if not live:
         FRUN.update(t0=time.time(), logs=[], results=seed, total=len(gen),
                     phase="运行中", step=0, rc=None, stop=False, value=0, max=0,
-                    batch=[])
+                    batch=[], seeds=[])
         FRUN["res_cid"] = {k: canvas_id for k in seed}     # 换画布重排：结果表只留这一张的
     else:
         for k, v in seed.items():
@@ -2432,6 +2501,8 @@ def runstate():
         c = own.get(k)
         if (c == cur if c is not None else bool(cur)) and _res_owned((v or {}).get("path"), cur):
             res[k] = v
+    seeds = list(FRUN.get("seeds") or [])
+    tail = [x for x in FRUN["logs"][-14:] if x not in seeds]
     return {
         "busy": bool(alive or FRUN["busy"]),
         "phase": FRUN["phase"],
@@ -2444,6 +2515,7 @@ def runstate():
         "queue": list(FRUN["queue"]), "queued": len(FRUN["queue"]),
         "batch": list(FRUN.get("batch") or []),
         "groups": list(FRUN.get("groups") or []),
-        "logs": FRUN["logs"][-14:], "rc": FRUN["rc"],
+        # 抽到的随机种子钉在日志末尾：中间几百行日志会把开头那行挤掉
+        "logs": tail + seeds, "rc": FRUN["rc"],
         "results": res,
     }
